@@ -3514,6 +3514,7 @@ if(G&&!reduce&&MTSET.intro!==false){
     bump((s,c)=>{ c.pts=(c.pts||0)+Math.max(0,score|0);
       if(game==='daily') return;
       s.st.games++; s.st.per[game]=(s.st.per[game]||0)+1; s.st.best[game]=Math.max(s.st.best[game]||0,score|0);
+      s.st.tot=s.st.tot||{}; s.st.tot[game]=(s.st.tot[game]||0)+Math.max(0,score|0);
       c.play=(c.play||0)+1; c['g_'+game]=(c['g_'+game]||0)+1; c.diff=c.diff||{}; c.diff[game]=1;
       [['quiz',800],['guess',600]].forEach(([g,v])=>{ if(game===g&&score>=v) c[`s_${g}_${v}`]=1; });
     }); };
@@ -4373,6 +4374,9 @@ function pickHeroes(){ const r=freshFirst(HEROES,h=>h.ad,'mt_seenh').slice(0,3);
     if(!d){ d={name:row?row.display:'Oyuncu',avatar:row&&row.avatar,points:row?row.points:0}; }
     if(me){ const l=localData(); d.ach=Object.assign({},d.ach||{},l.ach); d.st=Object.keys(l.st).length?l.st:(d.st||{}); d.cards=Object.keys(l.cards).length?l.cards:(d.cards||{}); d.showcase=l.showcase.length?l.showcase:(d.showcase||[]); d.frame=l.frame; d.nameColor=l.nameColor; d.me=true; }
     render(d,rank);
+    if(uid) loadChamps(uid).then(list=>{ const w=document.querySelector('#ppChamp'); if(!w||!list.length) return;
+      w.innerHTML=`<h4>Şampiyonluklar</h4><div class="pp-games">${list.map(c=>`<div><b>${c.ic} ${esc(c.label)}</b><small>${esc(c.name)}</small><span class="mono">${c.pos?c.pos+'. ':''}sıra</span></div>`).join('')}</div>`; }).catch(()=>{});
+    if(me&&FB.ready&&FB.user&&uid) cmpBox(uid).then(html=>{ const w=document.querySelector('#ppCmp'); if(w&&html) w.innerHTML=html; }).catch(()=>{});
     if(uid&&/^micup_\d+$/.test(uid)){ const mid=uid.slice(6);
       micupExchange({action:'roles',micup_id:mid}).then(j=>{ if(!j||!j.roles||!j.roles.length) return;
         const tags=document.querySelector('.pp-tags'); if(!tags||document.querySelector('.pp-mroles')) return;
@@ -4388,8 +4392,12 @@ function pickHeroes(){ const r=freshFirst(HEROES,h=>h.ad,'mt_seenh').slice(0,3);
     if(!vit.length) vit=Object.keys(cards).filter(id=>HERO_BY[id]).sort((a,b)=>RORD[HERO_BY[a].r]-RORD[HERO_BY[b].r]).slice(0,3);
     const got=AL.filter(a=>ach[a.id]).sort((a,b)=>ach[b.id]-ach[a.id]);
     const champ=['champ1','champ2','champ3'].filter(f=>(d.frames||[]).includes(f)).length;
-    const games=Object.keys(GNAME).filter(g=>(stt.per||{})[g]).map(g=>({g,n:stt.per[g],b:(stt.best||{})[g]||0,w:(stt.won||{})[g]||0})).sort((a,b)=>b.n-a.n);
+    const games=Object.keys(GNAME).filter(g=>(stt.per||{})[g]).map(g=>({g,n:stt.per[g],b:(stt.best||{})[g]||0,w:(stt.won||{})[g]||0,a:stt.per[g]?Math.round(((stt.tot||{})[g]||0)/stt.per[g]):0})).sort((a,b)=>b.n-a.n);
     const fav=games[0];
+    const rTot={}; HEROES_CG.forEach(h=>{ rTot[h.r]=(rTot[h.r]||0)+1; });
+    const rOwn={}; Object.keys(cards).forEach(id=>{ const h=HERO_BY[id]; if(h&&h.r) rOwn[h.r]=(rOwn[h.r]||0)+1; });
+    const rarHtml=['e','a','g','b'].filter(r=>rTot[r]).map(r=>{ const o=rOwn[r]||0,pct=rTot[r]?Math.round(o/rTot[r]*100):0;
+      return `<div style="display:grid;gap:3px"><div style="display:flex;justify-content:space-between;font-size:11px"><span style="color:${RAR[r][1]};font-weight:700">${RAR[r][0]}</span><span class="mono dim">${o}/${rTot[r]} · %${pct}</span></div><div style="height:6px;background:var(--s2);border:2px solid var(--inkc);border-radius:3px;overflow:hidden"><i style="display:block;height:100%;width:${pct}%;background:${RAR[r][1]}"></i></div></div>`; }).join('');
     swap(`<div class="pp">
       <div class="pp-head">${avatarHTML({display:d.name,avatar:d.avatar,frame:d.frame||null},96)}
         <div style="flex:1;min-width:200px;position:relative"><h3 class="pp-name ${d.nameColor?'nc-'+d.nameColor:''}">${esc(d.name||'Oyuncu')}</h3>
@@ -4406,14 +4414,35 @@ function pickHeroes(){ const r=freshFirst(HEROES,h=>h.ad,'mt_seenh').slice(0,3);
         <div><b>${stt.qDone||0}</b><span>Tamamlanan görev</span></div>
         <div><b>${(d.streak||0)}</b><span>Günlük seri</span></div>
       </div>
+      <div id="ppCmp"></div>
       <div><h4>Kart vitrini</h4>${vit.length?`<div class="pp-vit">${vit.map(id=>`<img src="${cardFace(HERO_BY[id])}" alt="${esc(HERO_BY[id].ad)}">`).join('')}</div>`:'<p class="pp-empty">Henüz kartı yok.</p>'}</div>
       <div><h4>Rozetler</h4>${got.length?`<div class="pp-badges">${got.map(a=>`<div class="hx t-${a.tier}" title="${esc(a.t)} — ${esc(a.d)}"><span>${a.ic}</span></div>`).join('')}</div>`:'<p class="pp-empty">Henüz rozet yok.</p>'}</div>
-      <div><h4>Oyun istatistikleri</h4>${games.length?`<div class="pp-games">${games.map(x=>`<div><b>${esc(GNAME[x.g])}</b><small>${x.n} oyun${x.w?` · ${x.w} galibiyet`:''}</small><span class="mono">en iyi ${x.b.toLocaleString('tr-TR')}</span></div>`).join('')}</div>`:'<p class="pp-empty">Henüz istatistik yok. (Bu özellik eklendikten sonra oynanan oyunlar sayılır.)</p>'}</div>
+      <div id="ppChamp"></div>
+      <div><h4>Oyun istatistikleri</h4>${games.length?`<div class="pp-games">${games.map(x=>`<div><b>${esc(GNAME[x.g])}</b><small>${x.n} oyun${x.w?` · ${x.w} galibiyet`:''}${x.a?` · ort ${x.a.toLocaleString('tr-TR')}`:''}</small><span class="mono">en iyi ${x.b.toLocaleString('tr-TR')}</span></div>`).join('')}</div>`:'<p class="pp-empty">Henüz istatistik yok. (Bu özellik eklendikten sonra oynanan oyunlar sayılır.)</p>'}</div>
+      <div><h4>Koleksiyon dağılımı</h4>${rarHtml?`<div style="display:grid;gap:10px;max-width:420px">${rarHtml}</div>`:'<p class="pp-empty">Henüz kart yok.</p>'}</div>
       ${d.me?'<div class="rowb"><button class="btn p" id="ppEdit" type="button"><span class="bl"><span>Profili düzenle</span><span>Profili düzenle</span></span></button><button class="ghost" id="ppFr" type="button">🖼️ Çerçeve</button><button class="ghost" id="ppCol" type="button">Vitrini değiştir</button></div>':''}
     </div>`);
     if(G){ G.from('.pp-vit img',{y:40,rotation:-12,opacity:0,stagger:.1,duration:.6,ease:'back.out(2)'}); G.from('.pp-badges .hx',{scale:0,stagger:.04,duration:.4,ease:'back.out(3)'}); }
     const e=$('#ppEdit'); e&&(e.onclick=()=>openProfileEdit()); const f=$('#ppFr'); f&&(f.onclick=()=>openFrames()); const c=$('#ppCol'); c&&(c.onclick=()=>openCollection());
   }
+  /* sampiyonluklar: seasons.top + weeks.winner icinde uid ara (oturumda onbellek) */
+  const __champCache={};
+  async function loadChamps(uid){ if(!uid||!FB.ready) return []; if(__champCache[uid]) return __champCache[uid]; const out=[];
+    try{ const [sq,wq]=await Promise.all([FB.db.collection('seasons').orderBy('closedAt','desc').limit(12).get(),FB.db.collection('weeks').orderBy('closedAt','desc').limit(12).get().catch(()=>null)]);
+      sq.docs.forEach(d=>{ const x=d.data(),i=(x.top||[]).findIndex(t=>t.uid===uid); if(i>=0) out.push({ic:['🥇','🥈','🥉'][i],label:(x.label||x.name||d.id)+' sezonu',name:x.top[i].name,avatar:x.top[i].avatar,pos:i+1}); });
+      (wq?wq.docs:[]).forEach(d=>{ const w=d.data().winner; if(w&&w.uid===uid) out.push({ic:'⭐',label:'Haftanın Marvel\'ı · '+d.id,name:w.name,avatar:w.avatar}); });
+    }catch(e){} __champCache[uid]=out; return out; }
+  /* karsilastirma: sezon sirasinda bir ustteki oyuncu + gereken puan (60sn onbellek) */
+  let __boardCache={t:0,rows:null};
+  async function cmpBox(uid){ try{
+    if(Date.now()-__boardCache.t>60000||!__boardCache.rows){ const q=await FB.db.collection('users').orderBy('sp','desc').limit(100).get();
+      __boardCache={t:Date.now(),rows:q.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.season===SEASON().id)}; }
+    const rows=__boardCache.rows, i=rows.findIndex(r=>r.id===uid);
+    if(i<0) return '<div style="background:var(--s2);border:3px solid var(--inkc);border-radius:6px;padding:10px 12px;font-size:13px">Sıralamaya girmek için bu sezon <b>1 oyun</b> oyna — ilk puanınla listede yerini al.</div>';
+    if(i===0) return '<div style="background:linear-gradient(135deg,#2b2013,#14100c);border:3px solid var(--gold);border-radius:6px;padding:10px 12px;font-size:13px">👑 <b>Sezon liderisin</b> — kimse seni geçemez!</div>';
+    const above=rows[i-1], gap=Math.max(1,(above.sp||0)-(rows[i].sp||0)+1);
+    return `<div style="background:var(--s2);border:3px solid var(--inkc);border-radius:6px;padding:10px 12px;font-size:13px">Hedef: <b>${esc(above.name||'Oyuncu')}</b>'ı geç — aranda <b>${gap.toLocaleString('tr-TR')}</b> puan var.</div>`;
+  }catch(e){ return ''; } }
   const _oa=openAccount;
   openAccount=function(){ _oa(); const lg=$('.lg'); if(!lg||$('#ppMe')) return; const b=document.createElement('button'); b.id='ppMe'; b.type='button'; b.className='ghost'; b.textContent='👤 Profilimi gör';
     b.onclick=()=>{ SFX.play('click'); window.openProfile(FB.user?FB.user.uid:null,{me:true}); }; const ac=$('#acCoins'); ac?ac.parentNode.appendChild(b):lg.prepend(b); };
