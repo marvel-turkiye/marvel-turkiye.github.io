@@ -3865,7 +3865,7 @@ function pickHeroes(){ const r=freshFirst(HEROES,h=>h.ad,'mt_seenh').slice(0,3);
   const qb=$('#questBtn')||$('#dailyBtn'); if(qb){ const b=document.createElement('button'); b.className='hbtn'; b.id='bpBtn'; b.type='button'; b.setAttribute('aria-label','Sezon kartı'); b.textContent='🎟️';
     b.onclick=()=>{ SFX.play('click'); openBP(); }; qb.after(b); }
   const ex=$('#v-siralama .extras'); if(ex){ const p=document.createElement('div'); p.className='xpanel'; p.id='bpPanel'; ex.insertBefore(p,ex.firstChild);
-    const hp=document.createElement('div'); hp.className='xpanel'; hp.id='seasonHistPanel'; hp.innerHTML='<span class="cap">Arşiv</span><h3 style="margin:0 0 10px">Geçmiş sezonlar</h3><div id="seasonHist"></div>'; ex.appendChild(hp); }
+    const hp=document.createElement('div'); hp.className='xpanel'; hp.id='seasonHistPanel'; hp.innerHTML='<span class="cap">Arşiv</span><h3 style="margin:0 0 10px">Geçmiş sezonlar & şampiyonlar</h3><div id="seasonHist"></div>'; ex.appendChild(hp); }
   function renderBP(){
     const p=$('#bpPanel'), s=BP(), lv=bpLevel(s.bp.xp), inLv=lv>=TIERS.length?PER:s.bp.xp-lv*PER, ready=canClaim();
     const bb=$('#bpBtn'); if(bb) bb.classList.toggle('ready',ready);
@@ -3898,9 +3898,13 @@ function pickHeroes(){ const r=freshFirst(HEROES,h=>h.ad,'mt_seenh').slice(0,3);
     const order=[$('#bpPanel'),pick('#questBox'),pick('#raffles'),pick('#lvlBig'),pick('#achGrid')].filter(Boolean);
     order.forEach(el=>ex.appendChild(el)); const ach=pick('#achGrid'); if(ach) ach.style.gridColumn='1 / -1'; })();
   window.renderSeasonHist=async function(){ const box=$('#seasonHist'); if(!box||!FB.ready) return;
-    try{ const q=await FB.db.collection('seasons').orderBy('closedAt','desc').limit(12).get();
-      box.innerHTML=q.empty?'<p class="dim" style="margin:0;font-size:13px">Henüz kapanan sezon yok.</p>':q.docs.map(d=>{ const x=d.data(),t=x.top||[];
-        return '<div class="shist" style="margin-bottom:12px"><span class="mono dim" style="font-size:11px">'+esc(x.label||x.name||d.id)+'</span>'+(t.length?t.map((pp,i)=>'<div class="mrow"><span class="rk">'+(i+1)+'</span><span class="nm">'+avatarHTML({display:pp.name,avatar:pp.avatar},24)+'<span>'+esc(pp.name)+'</span></span><span class="pt">'+(pp.sp||0).toLocaleString('tr-TR')+'</span></div>').join(''):'<p class="dim" style="margin:2px 0 0 30px;font-size:12px">Kayıt yok</p>')+'</div>'; }).join('');
+    try{ const [q,wq]=await Promise.all([FB.db.collection('seasons').orderBy('closedAt','desc').limit(12).get(),FB.db.collection('weeks').orderBy('closedAt','desc').limit(12).get().catch(()=>null)]);
+      const wkHtml=wq&&!wq.empty?wq.docs.map(d=>{ const w=d.data().winner; if(!w||!w.name) return '';
+        return '<div class="mrow"><span class="rk" style="font-size:14px">⭐</span><span class="nm">'+avatarHTML({display:w.name,avatar:w.avatar,frame:w.frame||null},24)+'<span>'+esc(w.name)+'</span></span><span class="pt mono dim" style="font-size:11px">'+esc(d.id)+'</span></div>'; }).join(''):'';
+      box.innerHTML=(q.empty?'':'')+(q.empty&&!wkHtml?'<p class="dim" style="margin:0;font-size:13px">Henüz kapanan sezon yok.</p>':'')
+        +q.docs.map(d=>{ const x=d.data(),t=x.top||[];
+        return '<div class="shist" style="margin-bottom:12px"><span class="mono dim" style="font-size:11px">'+esc(x.label||x.name||d.id)+'</span>'+(t.length?t.map((pp,i)=>'<div class="mrow"><span class="rk">'+['🥇','🥈','🥉'][i]+'</span><span class="nm">'+avatarHTML({display:pp.name,avatar:pp.avatar},24)+'<span>'+esc(pp.name)+'</span></span><span class="pt">'+(pp.sp||0).toLocaleString('tr-TR')+'</span></div>').join(''):'<p class="dim" style="margin:2px 0 0 30px;font-size:12px">Kayıt yok</p>')+'</div>'; }).join('')
+        +(wkHtml?'<span class="mono dim" style="font-size:11px;display:block;margin:6px 0 4px">HAFTALIK ŞAMPİYONLAR</span>'+wkHtml:'');
     }catch(e){ box.innerHTML=''; } };
   const _rb=renderBoards; renderBoards=async function(){ await _rb(); renderSeasonHist&&renderSeasonHist(); const s=$('#lbSub'); if(s&&FB.ready) s.textContent=`${CUR.label} (${CUR.name}) sıralaması. ${CUR.name.split(' – ')[1]} gecesi biter, Pazar 00:00\'da ilk 3 şampiyon çerçevesi kazanır ve herkes sıfırdan başlar.`; };
   renderBP(); renderBoards();
