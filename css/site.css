@@ -1152,3 +1152,14 @@ TABBAR_CSS_GONE  /* ---- tabbar incelt ---- */
   .ravobtn svg{width:30px;height:30px}
   .ravotip{font-size:12px;padding:7px 10px;border-width:2px;box-shadow:3px 3px 0 var(--inkc,#1a1a22)}
 }
+
+/* ---- TEMALAR ---- */
+html[data-theme='gece']{--ink:#0A0912;--s1:#14090F;--s2:#1F1018;--s3:#2A1520;--line:#3A1A26;--line2:#3A1A26;--fg:#F5EDE6;--dim:#A89898;--faint:#6B565E;--red:#FF2E4D;--red2:#FF5C74;--gold:#FF7A1A;--violet:#B44DFF;--ok:#3DDC97}
+html[data-theme='altin']{--ink:#0B0A06;--s1:#16130A;--s2:#201B0E;--s3:#2B2412;--line:#3D3218;--line2:#3D3218;--fg:#FFF6DC;--dim:#B0A077;--faint:#6E6440;--red:#FF3B4E;--red2:#FF6170;--gold:#FFD34D;--violet:#9B7BFF;--ok:#3DDC97}
+
+
+.pp-skin{background:var(--s2);color:var(--fg);border:2px solid var(--inkc);border-radius:6px;padding:7px 10px;font:700 12px var(--body);cursor:pointer}
+.pp-vit img.sk-foil{filter:saturate(1.5) hue-rotate(-10deg) brightness(1.12) drop-shadow(0 0 8px #7fd4ff)}
+.pp-vit img.sk-holo{filter:saturate(1.8) hue-rotate(25deg) contrast(1.15) drop-shadow(0 0 8px #b44dff)}
+.pp-vit img.sk-altin{filter:saturate(1.3) sepia(.45) brightness(1.2) drop-shadow(0 0 10px #ffd34d)}
+
