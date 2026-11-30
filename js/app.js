@@ -10,6 +10,7 @@ window.__scoreUp=(d,v,S,W,periods)=>{ const inc=firebase.firestore.FieldValue.in
 const ASSETS={sfx:'audio/sfx.mp3',music:'audio/music.mp3'}; const fetchBuf=u=>fetch(u).then(r=>{ if(!r.ok) throw new Error('ses yüklenemedi'); return r.arrayBuffer(); });
 const G=window.gsap, ST=window.ScrollTrigger; if(G&&ST) G.registerPlugin(ST);
 const MTSET=(()=>{ try{ return JSON.parse(localStorage.getItem('mt_set')||'{}')||{}; }catch(e){ return {}; } })(); // kullanıcı ayarları (Ayarlar penceresi)
+try{ const _th=localStorage.getItem('mt_theme'); if(_th) document.documentElement.dataset.theme=_th; }catch(e){}
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches||MTSET.anim===false;
 const fine=matchMedia('(hover:hover) and (pointer:fine)').matches;
 const isMob=()=>matchMedia('(max-width:820px)').matches;
@@ -2852,13 +2853,53 @@ openDaily=function(){
   const yest=new Date(Date.now()+3*3600e3-864e5).toISOString().slice(0,10);
   const streak=can?(s.lastDaily===yest?Math.min(7,s.streak+1):1):s.streak;
   const mult=1;
+  const MQ=[
+    {q:'Iron Man\'in zırhını kim yapar?',o:['Nick Fury','JARVIS','Obadiah Stane','Pepper Potts'],a:1},
+    {q:'Thor\'un çekici nedir?',o:['Mjölnir','Gungnir','Stormbreaker','Hela\'nın tacı'],a:0},
+    {q:'Hangi kahraman kostümünün altında zırh giymez?',o:['Iron Man','Hulk','War Machine','Doom'],a:1},
+    {q:'Kaptan Marvel\'in gerçek adı nedir?',o:['Carol Danvers','Monica Rambeau','Jessica Jones','Shuri'],a:0},
+    {q:'Doctor Strange\'in ustası kimdir?',o:['The Ancient One','Wong','Kaecilius','Dormammu'],a:0},
+    {q:'Wakanda\'nın başkenti neresidir?',o:['Bir kale','Bir orman','Gizli bir vadi','Denizaltı şehri'],a:2},
+    {q:'Hangi taşlardan biri sonsuzlukla ilgilidir?',o:['Zaman Taşı','Ruh Taşı','Gerçeklik Taşı','Hepsi'],a:3},
+    {q:'Spider-Man\'in akıl hocası olan amcası kimdir?',o:['Ben','Joe Quinn','Aunt May','Richard Parker değil'],a:1},
+    {q:'Black Widow hangi organizasyondan geliyordu?',o:['S.H.I.E.L.D.','Hydra değil','KGB değil','F.B.I.'],a:0},
+    {q:'Ant-Man\'i ilk bulan kişi kimdir?',o:['Hank Pym','Janet van Dyne','Darren Cross','Scott Lang'],a:0},
+    {q:'Hangi filmde "Avengers Assemble" repliği ünlüdür?',o:['Avengers: Endgame','Avengers: Age of Ultron','Captain America: Civil War','Avengers (2012)'],a:3},
+    {q:'Vision\'ı kim yaratır?',o:['Bruce Banner ve Tony Stark','Ultron','JARVIS','Nick Fury'],a:0},
+    {q:'Guardians of the Galaxy hangi gezegenden kaçtı?',o:['Xandar','Morag','Hala','Ego'],a:1},
+    {q:'Loki\'nun asıl adı nedir?',o:['Laufeysohn','Odinsohn değil','Baldur değil','Fandral'],a:0},
+    {q:'Hangi kahraman "Kaptan Marvel" lakabını kullanır?',o:['Carol Danvers','Mar-Vell','Monica Rambeau','Jessica Drew'],a:0},
+    {q:'Winter Soldier\'ın gerçek adı nedir?',o:['James Buchanan Barnes','James Rhodes','Sam Wilson','Bucky değil'],a:1},
+    {q:'Doctor Doom hangi ülkeden gelir?',o:['Latveria','Sokovia','Genosha','Wakanda'],a:0},
+    {q:'Hulk ile Banner arasındaki fark nedir?',o:['İkisi farklı kişiler','Aynı kişi, iki hal','Kardeşler','İkizler'],a:1},
+    {q:'Hangi X-Men üyesi "genç" grubundadır?',o:['Wolverine','Cyclops','Jean Grey','Professor X'],a:1},
+    {q:'Falcon\'ın gerçek adı nedir?',o:['Sam Wilson','James Rhodes','Clint Barton','Bucky Barnes'],a:0},
+    {q:'Thanos hangi taşları toplamak istiyordu?',o:['Sonsuzluk Taşları','Zaman Taşı hariç','Ruh Taşı hariç','Hepsi'],a:0},
+    {q:'Black Panther\'in annesi kimdir?',o:['Ramonda','Shuri','Nakia','Okoye'],a:0},
+    {q:'Hangi filmde Thanos "perfectly balanced" der?',o:['Avengers: Infinity War','Avengers: Endgame','Thor: Ragnarok','Avengers: Age of Ultron'],a:0},
+    {q:'Captain America hangi savaşta kayboldu?',o:['2. Dünya Savaşı','Vietnam Savaşı','Kore Savaşı','1. Dünya Savaşı'],a:0},
+    {q:'Scarlet Witch\'in gücü neyle ilgilidir?',o:['Kırmızı büyü','Mavi ateş','Zaman kontrolü','Hayvanlar'],a:0},
+    {q:'Hangi Avengers üyesi ölümsüzdür?',o:['Loki','Vision','Wanda','Thor değil'],a:0},
+    {q:'Moon Knight hangi tanrının avatarıdır?',o:['Khonshu','Loki','Odin','Thor'],a:0},
+    {q:'She-Hulk\'ın gerçek adı nedir?',o:['Jennifer Walters','Jessica Jones','Nico Minoru','Abomination değil'],a:0},
+    {q:'Kaptan Marvel hangi güçlere sahiptir?',o:['Foton patlamaları','Buz','Kuantum','Karanlık enerji'],a:0},
+    {q:'MS. Marvel\'in güçleri nereden gelir?',o:['Bileklik','Hamster','Kaptan Marvel\'den','Ruh kristali'],a:1},
+    {q:'Daredevil hangi duyularını kaybetti?',o:['Görme','İşitme','Tat','Dokunma'],a:0},
+    {q:'Punisher hangi aile üyesini kaybetti?',o:['Karısı','Annesi','Kızı','Oğlu'],a:1}
+  ];
   openModal('Günlük şans çarkı');
   swap(`<div class="daily wheelbox">
     <div class="days">${[1,2,3,4,5,6,7].map(d=>`<span class="${d<streak||(!can&&d===streak)?'got':d===streak&&can?'now':''}"><b>${d}. gün</b></span>`).join('')}</div>
     <div class="wheel"><div class="wpin"></div><div class="wrot" id="wrot">${wheelSVG()}</div><button class="whub" id="spin" type="button" ${can?'':'disabled'}>${can?'ÇEVİR!':'<span class="cdt" id="whubT">--:--:--</span>'}</button></div>
     <p class="dim">${can?`Seri ${streak}. gün · her gün ödül kazan. 7 gün üst üste gel, seri bozulmasın.`:'Bugün çevirdin. Çark gece yarısı (00:00) yenilenir — o saatte geri gel, seri bozulmasın.'}</p>
-    <div class="rowb" style="justify-content:center"><button class="ghost" id="toCol" type="button">Koleksiyonum (${Object.keys(myCards()).length}/${HEROES_CG.length})</button></div></div>`);
+    <div class="rowb" style="justify-content:center"><button class="ghost" id="toCol" type="button">Koleksiyonum (${Object.keys(myCards()).length}/${HEROES_CG.length})</button></div>
+    <div id="mqBox" style="margin-top:14px"></div></div>`);
   $('#toCol').onclick=()=>openCollection();
+  const mqb=$('#mqBox'); if(mqb){ const s3=prog(), mqDone=s3.mqD===today(), mqi=Math.floor(Date.now()/864e5)%MQ.length, mqIt=MQ[mqi];
+    mqb.innerHTML=`<div style="background:var(--s2);border:3px solid var(--inkc);border-radius:10px;padding:12px 14px"><span class="mono dim" style="font-size:11px;letter-spacing:.15em">🌟 GÜNÜN MARVEL'I</span><b style="display:block;margin:6px 0 10px;font-size:15px;line-height:1.35">${esc(mqIt.q)}</b><div style="display:grid;gap:6px">${mqIt.o.map((o,i)=>`<button class="opt" data-mq="${i}" type="button" ${mqDone?'disabled':''} style="text-align:left;padding:9px 12px;font-size:13px;justify-content:flex-start">${esc(o)}</button>`).join('')}</div><div id="mqFb" class="dim" style="margin-top:8px;font-size:12px">${mqDone?'Bugünkü soruyu cevapladın — yarın yeni soru!':'Doğru cevap: +60 coin +40 XP'}</div></div>`;
+    $$('[data-mq]',mqb).forEach(b=>b.onclick=()=>{ if(mqDone||b.disabled) return; const ok=+b.dataset.mq===mqIt.a, fb=$('#mqFb');
+      if(ok){ const s4=prog(); s4.mqD=today(); saveProg(s4); setCoins((coins()||0)+60); addXP(40); fb.innerHTML='<b style="color:var(--gold)">Doğru! +60 coin +40 XP</b>'; SFX.play('win'); burst&&burst(); $$('[data-mq]',mqb).forEach(x=>x.disabled=true); }
+      else { fb.innerHTML='<span style="color:var(--red)">Yanlış — bir dahaki sefere!</span>'; b.style.opacity=.45; b.disabled=true; SFX.play('wrong'); } }); }
   if(!can){ const cd=$('#whubT'); if(cd){ const tick=()=>{ const n=new Date(); n.setHours(24,0,0,0); let ms=n-Date.now(); if(ms<0)ms=0; const h=String(Math.floor(ms/36e5)).padStart(2,'0'),mm=String(Math.floor(ms%36e5/6e4)).padStart(2,'0'),ss=String(Math.floor(ms%6e4/1e3)).padStart(2,'0'); cd.textContent=h+':'+mm+':'+ss; }; tick(); const iv=setInterval(tick,1000); setTimeout(()=>clearInterval(iv),864e5); } }
   const b=$('#spin'); if(!b||!can) return;
   b.onclick=()=>{ b.disabled=true; SFX.unlock&&SFX.unlock();
@@ -3870,7 +3911,8 @@ function pickHeroes(){ const r=freshFirst(HEROES,h=>h.ad,'mt_seenh').slice(0,3);
   const qb=$('#questBtn')||$('#dailyBtn'); if(qb){ const b=document.createElement('button'); b.className='hbtn'; b.id='bpBtn'; b.type='button'; b.setAttribute('aria-label','Sezon kartı'); b.textContent='🎟️';
     b.onclick=()=>{ SFX.play('click'); openBP(); }; qb.after(b); }
   const ex=$('#v-siralama .extras'); if(ex){ const p=document.createElement('div'); p.className='xpanel'; p.id='bpPanel'; ex.insertBefore(p,ex.firstChild);
-    const hp=document.createElement('div'); hp.className='xpanel'; hp.id='seasonHistPanel'; hp.innerHTML='<span class="cap">Arşiv</span><h3 style="margin:0 0 10px">Geçmiş sezonlar & şampiyonlar</h3><div id="seasonHist"></div>'; ex.appendChild(hp); }
+    const hp=document.createElement('div'); hp.className='xpanel'; hp.id='seasonHistPanel'; hp.innerHTML='<span class="cap">Arşiv</span><h3 style="margin:0 0 10px">Geçmiş sezonlar & şampiyonlar</h3><div id="seasonHist"></div>'; ex.appendChild(hp);
+    const sp2=document.createElement('div'); sp2.className='xpanel'; sp2.id='siteStatsPanel'; sp2.innerHTML='<span class="cap">Topluluk</span><h3 style="margin:0 0 10px">Site istatistikleri</h3><div id="siteStats"></div>'; ex.appendChild(sp2); }
   function renderBP(){
     const p=$('#bpPanel'), s=BP(), lv=bpLevel(s.bp.xp), inLv=lv>=TIERS.length?PER:s.bp.xp-lv*PER, ready=canClaim();
     const bb=$('#bpBtn'); if(bb) bb.classList.toggle('ready',ready);
@@ -3911,7 +3953,20 @@ function pickHeroes(){ const r=freshFirst(HEROES,h=>h.ad,'mt_seenh').slice(0,3);
         return '<div class="shist" style="margin-bottom:12px"><span class="mono dim" style="font-size:11px">'+esc(x.label||x.name||d.id)+'</span>'+(t.length?t.map((pp,i)=>'<div class="mrow"><span class="rk">'+['🥇','🥈','🥉'][i]+'</span><span class="nm">'+avatarHTML({display:pp.name,avatar:pp.avatar},24)+'<span>'+esc(pp.name)+'</span></span><span class="pt">'+(pp.sp||0).toLocaleString('tr-TR')+'</span></div>').join(''):'<p class="dim" style="margin:2px 0 0 30px;font-size:12px">Kayıt yok</p>')+'</div>'; }).join('')
         +(wkHtml?'<span class="mono dim" style="font-size:11px;display:block;margin:6px 0 4px">HAFTALIK ŞAMPİYONLAR</span>'+wkHtml:'');
     }catch(e){ box.innerHTML=''; } };
-  const _rb=renderBoards; renderBoards=async function(){ await _rb(); renderSeasonHist&&renderSeasonHist(); const s=$('#lbSub'); if(s&&FB.ready) s.textContent=`${CUR.label} (${CUR.name}) sıralaması. ${CUR.name.split(' – ')[1]} gecesi biter, Pazar 00:00\'da ilk 3 şampiyon çerçevesi kazanır ve herkes sıfırdan başlar.`; };
+  window.renderSiteStats=async function(){ const box=$('#siteStats'); if(!box||!FB.ready) return;
+    try{ const sn=await FB.db.collection('stats').doc('public').get(); const d=sn.exists?sn.data():{};
+      const GOAL=200, wg=d.weekGames||0, pct=Math.min(100,Math.round(wg/GOAL*100));
+      box.innerHTML=`<div style="display:grid;gap:10px">
+        <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px"><b>🎯 Haftalık hedef: ${wg.toLocaleString('tr-TR')}/${GOAL} oyun</b><span class="mono dim">%${pct}</span></div>
+        <div style="height:10px;background:var(--s2);border:2px solid var(--inkc);border-radius:6px;overflow:hidden"><i style="display:block;height:100%;width:${pct}%;background:linear-gradient(90deg,var(--gold),var(--red))"></i></div>
+        <small class="dim" style="font-size:11px">${wg>=GOAL?'✅ Hedef tamamlandı — Pazar duyurulacak!':(GOAL-wg)+' oyun kaldı'}</small></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div style="background:var(--s2);border:2px solid var(--inkc);border-radius:8px;padding:10px;text-align:center"><b style="font-size:20px;color:var(--gold)">${(d.totalGames||0).toLocaleString('tr-TR')}</b><br><small class="dim">Toplam oyun</small></div>
+        <div style="background:var(--s2);border:2px solid var(--inkc);border-radius:8px;padding:10px;text-align:center"><b style="font-size:20px;color:var(--gold)">${(d.totalPoints||0).toLocaleString('tr-TR')}</b><br><small class="dim">Toplam puan</small></div>
+        <div style="background:var(--s2);border:2px solid var(--inkc);border-radius:8px;padding:10px;text-align:center"><b style="font-size:20px;color:var(--gold)">${(d.micupMembers||0).toLocaleString('tr-TR')}</b><br><small class="dim">Micup üyesi</small></div>
+        <div style="background:var(--s2);border:2px solid var(--inkc);border-radius:8px;padding:10px;text-align:center"><b style="font-size:20px;color:var(--gold)">${wg.toLocaleString('tr-TR')}</b><br><small class="dim">Bu hafta oyun</small></div></div></div>`;
+    }catch(e){ box.innerHTML=''; } };
+  const _rb2=renderBoards; renderBoards=async function(){ await _rb2(); renderSeasonHist&&renderSeasonHist(); renderSiteStats&&renderSiteStats(); const s=$('#lbSub'); if(s&&FB.ready) s.textContent=`${CUR.label} (${CUR.name}) sıralaması. ${CUR.name.split(' – ')[1]} gecesi biter, Pazar 00:00\'da ilk 3 şampiyon çerçevesi kazanır ve herkes sıfırdan başlar.`; };
   renderBP(); renderBoards();
 })();
 
@@ -4419,17 +4474,60 @@ function pickHeroes(){ const r=freshFirst(HEROES,h=>h.ad,'mt_seenh').slice(0,3);
         <div><b>${(d.streak||0)}</b><span>Günlük seri</span></div>
       </div>
       <div id="ppCmp"></div>
-      <div><h4>Kart vitrini</h4>${vit.length?`<div class="pp-vit">${vit.map(id=>`<img src="${cardFace(HERO_BY[id])}" alt="${esc(HERO_BY[id].ad)}">`).join('')}</div>`:'<p class="pp-empty">Henüz kartı yok.</p>'}</div>
+      <div><h4>Kart vitrini</h4>${vit.length?`<div class="pp-vit">${vit.map(id=>`<img class="${d.skin?'sk-'+esc(d.skin):''}" src="${cardFace(HERO_BY[id])}" alt="${esc(HERO_BY[id].ad)}">`).join('')}</div>`:'<p class="pp-empty">Henüz kartı yok.</p>'}</div>
       <div><h4>Rozetler</h4>${got.length?`<div class="pp-badges">${got.map(a=>`<div class="hx t-${a.tier}" title="${esc(a.t)} — ${esc(a.d)}"><span>${a.ic}</span></div>`).join('')}</div>`:'<p class="pp-empty">Henüz rozet yok.</p>'}</div>
       <div id="ppChamp"></div>
       <div><h4>Son oyunlar</h4>${(stt.recent||[]).length?`<div class="pp-games">${stt.recent.slice(0,6).map(r=>`<div><b>${esc(GNAME[r.g]||r.g)}</b><small>${r.t?new Date(r.t).toLocaleDateString('tr-TR',{day:'numeric',month:'short'}):''}</small><span class="mono">${(r.s||0).toLocaleString('tr-TR')}</span></div>`).join('')}</div>`:'<p class="pp-empty">Henüz oyun yok.</p>'}</div>
       <div><h4>Oyun istatistikleri</h4>${games.length?`<div class="pp-games">${games.map(x=>`<div><b>${esc(GNAME[x.g])}</b><small>${x.n} oyun${x.w?` · ${x.w} galibiyet`:''}${x.a?` · ort ${x.a.toLocaleString('tr-TR')}`:''}</small><span class="mono">en iyi ${x.b.toLocaleString('tr-TR')}</span></div>`).join('')}</div>`:'<p class="pp-empty">Henüz istatistik yok. (Bu özellik eklendikten sonra oynanan oyunlar sayılır.)</p>'}</div>
       <div><h4>Koleksiyon dağılımı</h4>${rarHtml?`<div style="display:grid;gap:10px;max-width:420px">${rarHtml}</div>`:'<p class="pp-empty">Henüz kart yok.</p>'}</div>
-      ${d.me?'<div class="rowb"><button class="btn p" id="ppEdit" type="button"><span class="bl"><span>Profili düzenle</span><span>Profili düzenle</span></span></button><button class="ghost" id="ppFr" type="button">🖼️ Çerçeve</button><button class="ghost" id="ppCol" type="button">Vitrini değiştir</button></div>':''}
+      <div class="rowb">${d.me?`<select id="ppSkin" class="pp-skin" title="Kart görünümü"><option value="">🎴 Normal kapak</option>${[['foil','✨ Foil'],['holo','🌈 Holo'],['altin','👑 Altın']].map(([v,n])=>`<option value="${v}" ${d.skin===v?'selected':''}>${n}</option>`).join('')}</select><button class="ghost" id="ppFx" type="button" title="Efekt">🎆</button><button class="ghost" id="ppFx2" type="button" title="Efekt">⚡</button><button class="ghost" id="ppFx3" type="button" title="Efekt">🌈</button><button class="btn p" id="ppEdit" type="button"><span class="bl"><span>Profili düzenle</span><span>Profili düzenle</span></span></button><button class="ghost" id="ppFr" type="button">🖼️ Çerçeve</button><button class="ghost" id="ppCol" type="button">Vitrini değiştir</button>`:''}<button class="ghost" id="ppShare" type="button">📤 Kartı paylaş</button></div>
     </div>`);
     if(G){ G.from('.pp-vit img',{y:40,rotation:-12,opacity:0,stagger:.1,duration:.6,ease:'back.out(2)'}); G.from('.pp-badges .hx',{scale:0,stagger:.04,duration:.4,ease:'back.out(3)'}); }
     const e=$('#ppEdit'); e&&(e.onclick=()=>openProfileEdit()); const f=$('#ppFr'); f&&(f.onclick=()=>openFrames()); const c=$('#ppCol'); c&&(c.onclick=()=>openCollection());
+    const sh=$('#ppShare'); sh&&(sh.onclick=()=>shareCard(d,rank));
+    const sk=$('#ppSkin'); sk&&(sk.onchange=async()=>{ const v=sk.value||null;
+      try{ if(FB.ready&&FB.user&&d.uid) await FB.db.collection('users').doc(d.uid).set({skin:v},{merge:true}); }catch(e){}
+      try{ const p=prog(); p.skin=v||''; saveProg(p); }catch(e){}
+      if(d.me){ d.skin=v; sk.value=v||''; $$('.pp-vit img').forEach(im=>{ im.className=v?'sk-'+v:''; }); }
+      SFX.play('click'); toast('Kart görünümü güncellendi',v?('Kapak: '+sk.options[sk.selectedIndex].text):'Normal kapak'); });
+    [['#ppFx','🎉'],['#ppFx2','⚡'],['#ppFx3','🌈']].forEach(([sel,ch])=>{ const b=$(sel); b&&(b.onclick=()=>playFx(ch)); });
   }
+  function playFx(ch){
+    const N=26, layer=document.createElement('div'); layer.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:9999;overflow:hidden';
+    const cols=ch==='⚡'?['#7fd4ff','#fff']:(ch==='🌈'?['#ff2e4d','#ff7a1a','#ffd34d','#3ddc97','#b44dff']:['#ffd34d','#ff2e4d','#3ddc97','#7fd4ff','#b44dff']);
+    for(let i=0;i<N;i++){ const s=document.createElement('span'); const sz=ch==='⚡'?26:30+Math.random()*22;
+      s.textContent=ch; s.style.cssText=`position:absolute;left:${Math.random()*100}%;top:-40px;font-size:${sz}px;filter:drop-shadow(0 0 8px ${cols[i%cols.length]});will-change:transform,opacity`;
+      layer.appendChild(s);
+      const dx=(Math.random()-0.5)*160, dur=1400+Math.random()*900, delay=Math.random()*250;
+      s.animate([{transform:'translate(0,0) rotate(0deg)',opacity:1},{transform:`translate(${dx}px,${innerHeight+80}px) rotate(${(Math.random()-0.5)*540}deg)`,opacity:.9}],{duration:dur,delay,easing:'cubic-bezier(.2,.6,.4,1)',fill:'forwards'}); }
+    document.body.appendChild(layer); setTimeout(()=>layer.remove(),3200); SFX.play&&SFX.play('win');
+  }
+  async function shareCard(d,rank){
+    try{
+      const W=640,H=800,cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d');
+      const grd=x.createLinearGradient(0,0,0,H); grd.addColorStop(0,'#1A0B12'); grd.addColorStop(1,'#0B0A06'); x.fillStyle=grd; x.fillRect(0,0,W,H);
+      x.strokeStyle='#FF2E4D'; x.lineWidth=8; x.strokeRect(16,16,W-32,H-32); x.strokeStyle='#FF7A1A'; x.lineWidth=2; x.strokeRect(28,28,W-56,H-56);
+      x.textAlign='center'; x.fillStyle='#F5EDE6'; x.font='900 44px Georgia,serif';
+      x.fillText('MARVEL TÜRKİYE',W/2,80); x.fillStyle='#A89898'; x.font='700 20px Georgia,serif'; x.fillText('OYUNCU KARTI',W/2,110);
+      let av=null; if(d.avatar&&/^https:/.test(d.avatar)){ av=await new Promise(res=>{ const im=new Image(); im.crossOrigin='anonymous'; im.onload=()=>res(im); im.onerror=()=>res(null); im.src=d.avatar; }); }
+      const cx=W/2, cy=240, R=84;
+      if(av){ x.save(); x.beginPath(); x.arc(cx,cy,R,0,7); x.clip(); x.drawImage(av,cx-R,cy-R,R*2,R*2); x.restore(); }
+      else{ x.fillStyle='#2A1520'; x.beginPath(); x.arc(cx,cy,R,0,7); x.fill(); x.fillStyle='#FF7A1A'; x.font='900 64px Georgia,serif'; x.fillText((d.name||'?')[0].toUpperCase(),cx,cy+22); }
+      x.strokeStyle='#FF2E4D'; x.lineWidth=6; x.beginPath(); x.arc(cx,cy,R+6,0,7); x.stroke();
+      x.fillStyle='#FFD34D'; x.font='900 40px Georgia,serif'; x.fillText(d.name||'Oyuncu',W/2,390);
+      x.fillStyle='#F5EDE6'; x.font='700 30px Georgia,serif';
+      const stt=d.st||{}; const pts=d.sp!=null?d.sp:(d.points||0);
+      x.fillText((pts).toLocaleString('tr-TR')+' Puan',W/2,445);
+      x.fillStyle='#A89898'; x.font='600 20px Georgia,serif';
+      x.fillText((stt.games||d.games||0)+' oyun · '+(d.coins||0)+' coin'+(rank?' · #'+rank+' sırada':''),W/2,480);
+      x.fillText('marvel-turkiye.github.io',W/2,H-60);
+      const blob=await new Promise(res=>cv.toBlob(res,'image/png'));
+      const f=new File([blob],'marvel-kartim.png',{type:'image/png'});
+      if(navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f],title:'Marvel Türkiye — Oyuncu Kartı'}); }
+      else{ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='marvel-kartim.png'; a.click(); toast('Kart indirildi','Paylaşmaya hazır!'); }
+    }catch(e){ toast('Paylaşım başarısız','Tekrar dene.'); }
+  }
+  window.shareCard=shareCard;
   /* sampiyonluklar: seasons.top + weeks.winner icinde uid ara (oturumda onbellek) */
   const __champCache={};
   async function loadChamps(uid){ if(!uid||!FB.ready) return []; if(__champCache[uid]) return __champCache[uid]; const out=[];
@@ -4889,7 +4987,9 @@ function pickHeroes(){ const r=freshFirst(HEROES,h=>h.ad,'mt_seenh').slice(0,3);
     const sn=await ref.get({source:'server'}).catch(()=>null); if(!sn||!sn.exists) return; const d=sn.data()||{};
     const S=SEASON().id, W=wkId(), inc=firebase.firestore.FieldValue.increment, v=Math.round(score), up=window.__scoreUp(d,v,S,W,game!=='daily');
     if(game!=='daily') up.games=inc(1);
-    await ref.set(up,{merge:true}).catch(()=>{}); if(Date.now()-(window.__bustT||0)>150e3){ window.__bustT=Date.now(); window.__fsBust&&window.__fsBust('users|orderBy'); } try{ const carry=d.season===S||(d.season&&d.season>S); FB.myPts=game==='daily'?(d.sp||0):Math.max(0,carry?(d.sp||0)+v:v); }catch(e){} }catch(e){} };
+    await ref.set(up,{merge:true}).catch(()=>{}); if(Date.now()-(window.__bustT||0)>150e3){ window.__bustT=Date.now(); window.__fsBust&&window.__fsBust('users|orderBy'); }
+    try{ FB.db.collection('stats').doc('public').set({totalGames:inc(1),totalPoints:inc(Math.max(0,v)),weekGames:inc(1)},{merge:true}).catch(()=>{}); }catch(e){}
+    try{ const carry=d.season===S||(d.season&&d.season>S); FB.myPts=game==='daily'?(d.sp||0):Math.max(0,carry?(d.sp||0)+v:v); }catch(e){} }catch(e){} };
   const RNAME={b:'Bronz',g:'Nadir',a:'Epik',e:'Efsanevi'};
   function giftText(g){ if(g.kind==='points') return `${g.amount>0?'+':''}${g.amount} puan`; if(g.kind==='coins') return `${g.amount>0?'+':''}${g.amount} coin`; if(g.kind==='xp') return `+${g.amount} XP`;
     if(g.kind==='card') return g.hero&&HERO_BY[g.hero]?`${HERO_BY[g.hero].ad} kartı`:`${g.amount||1} ${RNAME[g.rar]||''} kart`.replace('  ',' ');
@@ -5405,6 +5505,7 @@ const INV_CSS=`
       ${ROWS.map(([t,rows])=>`<div class="setg"><h4>${t}</h4>${rows.map(([k,n,d,rl])=>k[0]==='@'?
         `<div class="setr"><div class="tx"><b>${n}</b></div><input type="range" min="0" max="100" step="1" data-vol="${k.slice(1)}" value="${(k==='@music'?vm:vs)?(k==='@music'?vm:vs).value:60}" aria-label="${n}"><output>${(k==='@music'?vm:vs)?(k==='@music'?vm:vs).value:60}</output></div>`:
         `<div class="setr"><div class="tx"><b>${n}</b><small>${d}</small></div><button class="sw" role="switch" type="button" data-k="${k}" data-rl="${rl?1:''}" aria-checked="${!!get(k)}" aria-label="${n}"></button></div>`).join('')}</div>`).join('')}
+      <div class="setg"><h4>Görünüm</h4><div class="setr"><div class="tx"><b>Tema</b><small>Sayfanın renk paleti</small></div><div class="rwt" style="display:flex;gap:6px">${[['','Klasik'],['gece','Gece'],['altin','Altın']].map(([v,n])=>`<button type="button" data-th="${v}" class="${(localStorage.getItem('mt_theme')||'')===v?'on':''}" style="padding:6px 12px;border:2px solid var(--inkc);background:${(localStorage.getItem('mt_theme')||'')===v?'var(--gold)':'var(--s2)'};color:${(localStorage.getItem('mt_theme')||'')===v?'var(--inkc)':'var(--fg)'};border-radius:6px;font:700 12px var(--body);cursor:pointer">${n}</button>`).join('')}</div></div></div>
       <div class="rowb"><button class="ghost" id="setReset" type="button">Ayarları sıfırla</button></div>
       <p class="dim" style="margin:0;font-size:12.5px">Ayarlar bu cihazda saklanır.</p></div>`);
     if(needReload) $('#setNote').classList.add('on');
@@ -5413,6 +5514,7 @@ const INV_CSS=`
       if(k==='smooth'&&window.lenis){ v?lenis.start():lenis.stop(); }
       if(b.dataset.rl){ needReload=true; $('#setNote').classList.add('on'); } });
     $$('[data-vol]',mBody).forEach(r=>r.oninput=()=>{ const t=$(r.dataset.vol==='music'?'#volM':'#volS'); r.nextElementSibling.textContent=r.value; if(t){ t.value=r.value; t.dispatchEvent(new Event('input',{bubbles:true})); t.dispatchEvent(new Event('change',{bubbles:true})); } });
+    $$('[data-th]',mBody).forEach(b=>b.onclick=()=>{ const v=b.dataset.th; try{ if(v) localStorage.setItem('mt_theme',v); else localStorage.removeItem('mt_theme'); document.documentElement.dataset.theme=v||''; SFX.play('click'); openSettings(); }catch(e){} });
     $('#setReset').onclick=()=>{ Object.keys(MTSET).forEach(k=>delete MTSET[k]); save(); applyClasses(); needReload=true; openSettings(); toast('Ayarlar sıfırlandı','Hepsi varsayılana döndü.'); };
   }
   window.openSettings=openSettings;
@@ -5750,6 +5852,8 @@ const INV_CSS=`
 
   /* ---------- kurucu: gelen mesajlar ---------- */
   function hostMsg(m,from,c){ if(!R||!R.host) return;
+    if(m.t==='rm'){ if(R.phase!=='end') return; (R.rm=R.rm||new Set()).add(from); const act=R.players.filter(p=>!p.left);
+      if(act.every(p=>R.rm.has(p.id))&&act.length){ R.rm=new Set(); startRoom(); } else { const nm2=(R.players.find(x=>x.id===from)||{}).name||'Oyuncu'; send({t:'sys',x:`${nm2} rövanş istedi (${R.rm.size}/${act.length})`}); } return; }
     if(m.t==='hi'){ const act=R.players.filter(x=>!x.left); if(R.phase!=='lobby'||act.length>=8){ try{ c.send({t:'full'}); }catch(e){} return; } R.conns[from]=c; R.players.push({id:from,name:String(m.name||'Oyuncu').slice(0,18),avatar:String(m.avatar||'').slice(0,400),score:0,prog:0,done:false,rdy:false});
       try{ c.send({t:'hello',game:R.game,code:R.code,you:from}); }catch(e){} send({t:'pl',p:R.players}); send({t:'sys',x:m.name+' katıldı'}); SFX.sfx&&SFX.sfx('join'); pubRoom(); return; }
     if(m.t==='rdy'){ const pl=R.players.find(x=>x.id===from); if(pl&&!pl.left){ pl.rdy=!!m.v; send({t:'pl',p:R.players}); pubRoom(); } return; }
@@ -5786,7 +5890,7 @@ const INV_CSS=`
     if(R.game==='real'){ const EN={cap:'Captain America',cmarvel:'Captain Marvel',profx:'Professor X',msmarvel:'Ms. Marvel'}; const REAL=[...new Set(HEROES_CG.map(h=>EN[h.id]||h.ad).concat(REAL_EXTRA))];
       data={qs:shuffle([...shuffle(REAL).slice(0,5).map(ad=>({ad,ok:1})),...shuffle(FAKE_POOL).slice(0,5).map(ad=>({ad,ok:0}))])}; }
     if(R.game==='mem'){ const ids=shuffle(HEROES_CG.map(h=>h.id)).slice(0,8); data={cards:shuffle([...ids,...ids])}; }
-    R.players=R.players.filter(p=>!p.left); R.players.forEach(p=>{ p.score=0; p.prog=0; p.done=false; p.rdy=false; }); R.solved={};
+    R.players=R.players.filter(p=>!p.left); R.players.forEach(p=>{ p.score=0; p.prog=0; p.done=false; p.rdy=false; }); R.solved={}; R.rm=new Set();
     send({t:'go',data}); pubRoom(); }
   function report(score,prog,done,extra){ toHost({t:'sc',score:Math.round(score),prog,done,extra}); }
   function board(){ const b=$('#onLb'); if(!b||!R) return; const ps=[...R.players].sort((a,b)=>b.score-a.score);
@@ -5803,8 +5907,8 @@ const INV_CSS=`
     swap(`<div class="on-res"><span class="mono dim">${GAMES[R.game].n} · ONLINE · SONUÇ</span><div class="w">${win?'🏆 KAZANDIN!':rank+'. oldun'}</div>
       <div class="on-lb">${ps.map((p,i)=>`<div class="${p.id===myId()?'me':''}"><span class="mono">${['🥇','🥈','🥉'][i]||i+1+'.'}</span><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>
       <p style="margin:0">${pts>0?`Sıralamaya <b style="color:var(--gold)">${pts>0?'+':''}${pts} puan</b> yazıldı.`:'Bu sefer puan alamadın.'}</p>
-      <div class="rowb" style="justify-content:center">${R.host?'<button class="btn p" id="onAgain" type="button"><span class="bl"><span>Tekrar oyna</span><span>Tekrar oyna</span></span></button>':'<span class="dim">Kurucu tekrar başlatabilir…</span>'}<button class="ghost" id="onOut" type="button">Çık</button></div></div>`);
-    const a=$('#onAgain'); a&&(a.onclick=()=>{ R.phase='lobby'; R.players.forEach(p=>{p.score=0;p.prog=0;p.done=false;}); send({t:'pl',p:R.players}); lobby(); });
+      <div class="rowb" style="justify-content:center"><button class="btn p" id="onRm" type="button"><span class="bl"><span>🔁 Rövanş</span><span>🔁 Rövanş</span></span></button><button class="ghost" id="onOut" type="button">Çık</button></div></div>`);
+    const rm=$('#onRm'); rm&&(rm.onclick=()=>{ toHost({t:'rm'}); rm.disabled=true; const bl=rm.querySelector('.bl'); bl&&(bl.innerHTML='<span>İstedin ✓</span><span>İstedin ✓</span>'); });
     $('#onOut').onclick=()=>{ leave(); closeModal(); }; }
   const HUD=(mid)=>`${mid}<div class="on-lb" id="onLb"></div>`;
   const waitScr=t=>{ if(!R||R.phase==='end') return; swap(HUD(t)); board(); }; // sonuç ekranının üstüne yazma
